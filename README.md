@@ -22,12 +22,11 @@ npm run preview
 ## O que já funciona
 - Exercícios aleatórios de intervalos de 1 a 12 semitons.
 - Reprodução melódica ascendente/descendente e harmônica.
-- Timbres sintetizados de piano e guitarra.
+- Piano e guitarra elétrica limpa com amostras locais (ver CREDITS.md).
 - Seleção de intervalos, feedback e estatísticas da sessão.
 
 ## Limitações desta versão
 - As estatísticas ainda são apenas da sessão atual; persistência local será adicionada depois.
-- O timbre de piano é uma síntese simples, não uma amostra acústica.
 - O modo harmônico apresenta as duas notas simultaneamente.
 - A resposta correta é mostrada após a tentativa.
 

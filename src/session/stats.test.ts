@@ -11,7 +11,7 @@ const make = (given: number, answeredAt = '2026-12-23T12:00:00.000Z'): Attempt =
 it('soma acertos e lista confusões', () => {
   const list = [make(7), make(5), make(5)]
   expect(scoreBy(list, a => String(a.expected))).toEqual([{ key: '7', correct: 1, total: 3 }])
-  expect(confusions(list)).toEqual([{ expected: 7, given: 5, total: 2 }])
+  expect(confusions(list)).toEqual([{ expected: '7', given: '5', total: 2 }])
 })
 it('agrupa a semana a partir de segunda-feira', () => {
   expect(weekOf('2026-12-23T12:00:00')).toBe('2026-12-21')

@@ -5,7 +5,8 @@ import { addAttempt, countAttempts } from '../storage/attempts'
 import { loadPreference, savePreference } from '../storage/preferences'
 import { sessionReducer, startSession, type SessionAction, type SessionState } from './session'
 
-export function useExerciseSession<S, Q, A>(exercise: Exercise<S, Q, A>) {
+/** O timbre vem de fora porque é compartilhado entre os exercícios. */
+export function useExerciseSession<S, Q, A>(exercise: Exercise<S, Q, A>, timbre: Timbre, setTimbre: (value: Timbre) => void) {
   const settingsKey = `settings:${exercise.id}`
   const [settings, setSettings] = useState<S>(() => exercise.parseSettings(loadPreference(settingsKey)))
   const [state, dispatch] = useReducer(
@@ -13,7 +14,6 @@ export function useExerciseSession<S, Q, A>(exercise: Exercise<S, Q, A>) {
     undefined,
     () => startSession<Q, A>(exercise.generate(settings, Math.random)),
   )
-  const [timbre, setTimbre] = useState<Timbre>(() => loadPreference('timbre') === 'guitar' ? 'guitar' : 'piano')
   const [loading, setLoading] = useState(false)
   const [audioError, setAudioError] = useState('')
 

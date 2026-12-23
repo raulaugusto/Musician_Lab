@@ -1,34 +1,33 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Timbre } from '../audio/player'
-import { intervalExercise, type IntervalSettings } from '../exercises/intervals/exercise'
-import { INTERVALS } from '../music/intervals'
+import Segmented from './Segmented'
 
-type Props = {
-  settings: IntervalSettings
+type Props<V, S extends { enabled: V[] }> = {
+  settings: S
+  defaults: S
+  items: { value: V; label: string }[]
+  noun: string
+  options: (draft: S, change: (patch: Partial<S>) => void) => ReactNode
   timbre: Timbre
-  onApply: (settings: IntervalSettings, timbre: Timbre) => void
+  onApply: (settings: S, timbre: Timbre) => void
   onClose: () => void
 }
 
-function Segmented<T extends string>({ title, hint, value, options, onChange }: { title: string; hint: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
-  return <div className="settings-row"><div><strong>{title}</strong><span>{hint}</span></div><div className="segmented">{options.map(([option, label]) => <button key={option} className={value === option ? 'selected' : ''} aria-pressed={value === option} onClick={() => onChange(option)}>{label}</button>)}</div></div>
-}
-
-export default function SettingsPanel({ settings, timbre, onApply, onClose }: Props) {
+export default function SettingsPanel<V, S extends { enabled: V[] }>({ settings, defaults, items, noun, options, timbre, onApply, onClose }: Props<V, S>) {
   // Rascunho: nada vale antes de "Aplicar"; "Fechar" descarta.
   const [draft, setDraft] = useState(settings)
   const [draftTimbre, setDraftTimbre] = useState(timbre)
-  const { enabled, mode, direction } = draft
-  const toggle = (s: number) => setDraft({ ...draft, enabled: enabled.includes(s) ? enabled.filter(n => n !== s) : [...enabled, s].sort((a, b) => a - b) })
+  const change = (patch: Partial<S>) => setDraft({ ...draft, ...patch })
+  // Mantém a ordem do catálogo.
+  const toggle = (v: V) => setDraft({ ...draft, enabled: items.map(i => i.value).filter(x => (x === v) !== draft.enabled.includes(x)) })
 
   return (
     <section className="settings-panel">
       <div className="section-heading"><div><span className="eyebrow">PERSONALIZE</span><h3>Configurações do exercício</h3></div><button className="text-button" onClick={onClose}>Fechar</button></div>
-      <Segmented title="Tipo de exercício" hint="Como as notas serão apresentadas" value={mode} options={[['melodic', 'Melódico'], ['harmonic', 'Harmônico']]} onChange={mode => setDraft({ ...draft, mode })}/>
-      {mode === 'melodic' && <Segmented title="Direção" hint="Sentido do segundo som" value={direction} options={[['up', 'Ascendente'], ['down', 'Descendente']]} onChange={direction => setDraft({ ...draft, direction })}/>}
+      {options(draft, change)}
       <Segmented title="Timbre" hint="Instrumento virtual" value={draftTimbre} options={[['piano', 'Piano'], ['guitar', 'Guitarra limpa']]} onChange={setDraftTimbre}/>
-      <div className="interval-select"><div className="interval-select-title"><strong>Intervalos incluídos</strong><span>{enabled.length} selecionados</span></div><div className="interval-chips">{INTERVALS.map(i => <button key={i.semitones} className={enabled.includes(i.semitones) ? 'chip chosen' : 'chip'} aria-pressed={enabled.includes(i.semitones)} onClick={() => toggle(i.semitones)}>{i.short}</button>)}</div></div>
-      <div className="settings-footer"><button className="text-button" onClick={() => setDraft({ ...draft, enabled: intervalExercise.defaultSettings.enabled })}>Restaurar todos</button><button className="primary-button small" disabled={!enabled.length} onClick={() => onApply(draft, draftTimbre)}>Aplicar configurações</button></div>
+      <div className="interval-select"><div className="interval-select-title"><strong>{noun} incluídos</strong><span>{draft.enabled.length} selecionados</span></div><div className="interval-chips">{items.map(i => <button key={String(i.value)} className={draft.enabled.includes(i.value) ? 'chip chosen' : 'chip'} aria-pressed={draft.enabled.includes(i.value)} onClick={() => toggle(i.value)}>{i.label}</button>)}</div></div>
+      <div className="settings-footer"><button className="text-button" onClick={() => setDraft({ ...draft, enabled: defaults.enabled })}>Restaurar todos</button><button className="primary-button small" disabled={!draft.enabled.length} onClick={() => onApply(draft, draftTimbre)}>Aplicar configurações</button></div>
     </section>
   )
 }

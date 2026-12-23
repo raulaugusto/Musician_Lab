@@ -24,5 +24,5 @@ export function weekOf(iso: string) {
 export function confusions(attempts: Attempt[], limit = 5) {
   return scoreBy(attempts.filter(a => !a.correct), a => `${a.expected}>${a.given}`)
     .sort((a, b) => b.total - a.total).slice(0, limit)
-    .map(({ key, total }) => { const [expected, given] = key.split('>').map(Number); return { expected, given, total } })
+    .map(({ key, total }) => { const [expected, given] = key.split('>'); return { expected, given, total } })
 }

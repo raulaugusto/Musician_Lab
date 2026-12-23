@@ -37,6 +37,7 @@ async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) 
 
 export const addAttempt = (attempt: Attempt) => run('readwrite', store => store.add(attempt))
 export const countAttempts = () => run('readonly', store => store.count())
+export const clearAttempts = () => run('readwrite', store => store.clear())
 export const getAttempts = () => run('readonly', store => store.getAll() as IDBRequest<Attempt[]>)
 
 /** Grava várias tentativas em uma única transação: ou entram todas, ou nenhuma. */

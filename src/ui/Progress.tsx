@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { INTERVALS } from '../music/intervals'
 import { confusions, scoreBy, weekOf, type Score } from '../session/stats'
-import { addAttempts, getAttempts, type Attempt } from '../storage/attempts'
+import { addAttempts, clearAttempts, getAttempts, type Attempt } from '../storage/attempts'
 import { newAttempts, parseBackup, toBackup } from '../storage/backup'
 
 const intervalName = (s: number) => INTERVALS.find(i => i.semitones === s)?.name ?? String(s)
@@ -14,9 +14,10 @@ function Bars({ title, scores, label }: { title: string; scores: Score[]; label:
   })}</section>
 }
 
-export default function Progress({ onImported }: { onImported: () => void }) {
+export default function Progress({ onImported, onCleared }: { onImported: () => void; onCleared: () => void }) {
   const [attempts, setAttempts] = useState<Attempt[] | null>(null)
   const [message, setMessage] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const load = () => getAttempts().then(setAttempts, () => setMessage('Não foi possível ler o histórico.'))
   useEffect(() => { load() }, [])
 
@@ -43,10 +44,21 @@ export default function Progress({ onImported }: { onImported: () => void }) {
     input.value = ''
   }
 
+  async function clearHistory() {
+    try {
+      await clearAttempts()
+      setMessage('Histórico apagado.')
+      await load()
+      onCleared()
+    } catch { setMessage('Não foi possível apagar o histórico.') }
+    setConfirming(false)
+  }
+
   const list = (attempts ?? []).filter(a => a.exercise === 'intervals')
   const mistakes = confusions(list)
   return <div className="progress">
-    <div className="backup"><button className="primary-button" onClick={exportFile} disabled={!attempts?.length}>Exportar histórico</button><label className="primary-button">Importar backup<input type="file" accept=".json,application/json" onChange={importFile}/></label><span role="status">{message}</span></div>
+    <div className="backup"><button className="primary-button" onClick={exportFile} disabled={!attempts?.length}>Exportar histórico</button><label className="primary-button">Importar backup<input type="file" accept=".json,application/json" onChange={importFile}/></label><button className="text-button danger" onClick={() => setConfirming(true)} disabled={!attempts?.length}>Limpar histórico</button><span role="status">{message}</span></div>
+    {confirming && <div className="feedback bad" role="alert"><span>Apagar todas as {attempts?.length} respostas? Não dá para desfazer. Exporte antes se quiser guardar uma cópia. Suas configurações são mantidas.</span><div className="backup"><button className="text-button" onClick={() => setConfirming(false)}>Cancelar</button><button className="primary-button" onClick={clearHistory}>Apagar tudo</button></div></div>}
     {!list.length ? <p>{attempts ? 'Responda alguns exercícios para ver seu progresso.' : 'Carregando…'}</p> : <>
       <Bars title="Por intervalo" scores={scoreBy(list, a => String(a.expected)).sort((a, b) => Number(a.key) - Number(b.key))} label={k => intervalName(Number(k))}/>
       <Bars title="Por modo" scores={scoreBy(list, a => a.skill.split(':').slice(2).join(':'))} label={k => MODES[k] ?? k}/>

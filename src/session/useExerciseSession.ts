@@ -43,12 +43,23 @@ export function useExerciseSession<S, Q, A>(exercise: Exercise<S, Q, A>) {
   return {
     ...state,
     settings, timbre, loading, audioError, next,
-    /** `restart` sorteia uma nova questão já com as novas configurações. */
-    updateSettings(patch: Partial<S>, restart = false) {
-      const updated = { ...settings, ...patch }
-      setSettings(updated)
-      savePreference(settingsKey, updated)
-      if (restart) next(updated)
+    /** Só sorteia outra questão se o exercício mudou; trocar o timbre mantém a atual. */
+    applySettings(updated: S, newTimbre: Timbre) {
+      if (newTimbre !== timbre) {
+        stopAudio()
+        setTimbre(newTimbre)
+        savePreference('timbre', newTimbre)
+        withAudio(() => loadInstrument(newTimbre))
+      }
+      if (JSON.stringify(updated) !== JSON.stringify(settings)) {
+        setSettings(updated)
+        savePreference(settingsKey, updated)
+        next(updated)
+      }
+    },
+    resetHistory() {
+      dispatch({ type: 'reset' })
+      refreshCount()
     },
     savedCount, storageError, refreshCount,
     stop: stopAudio,
@@ -71,11 +82,5 @@ export function useExerciseSession<S, Q, A>(exercise: Exercise<S, Q, A>) {
       question.plays++
       question.firstPlayAt ??= performance.now()
     }),
-    changeTimbre(value: Timbre) {
-      stopAudio()
-      setTimbre(value)
-      savePreference('timbre', value)
-      withAudio(() => loadInstrument(value))
-    },
   }
 }

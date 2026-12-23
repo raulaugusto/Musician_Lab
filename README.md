@@ -32,7 +32,7 @@ npm run preview
 - A resposta correta é mostrada após a tentativa.
 
 ## Próximas etapas
-1. Dividir a interface em componentes.
+1. Reconhecimento de acordes (a tela Progresso também permite limpar o histórico).
 2. Adicionar reconhecimento de acordes.
 3. Adicionar treino de notas no braço da guitarra.
 4. Criar sessões adaptativas com base nos erros recorrentes.

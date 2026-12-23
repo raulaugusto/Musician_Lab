@@ -50,7 +50,8 @@ export function useExerciseSession<S, Q, A>(exercise: Exercise<S, Q, A>) {
       savePreference(settingsKey, updated)
       if (restart) next(updated)
     },
-    savedCount, storageError,
+    savedCount, storageError, refreshCount,
+    stop: stopAudio,
     submit(answer: A) {
       if (current.current.answered) return
       current.current.answered = true

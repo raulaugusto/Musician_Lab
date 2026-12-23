@@ -3,14 +3,16 @@ import { AudioLines, BookOpen, Brain, ChartNoAxesColumnIncreasing, CircleHelp, H
 import { INTERVALS } from './music/intervals'
 import { intervalExercise } from './exercises/intervals/exercise'
 import { useExerciseSession } from './session/useExerciseSession'
+import Progress from './ui/Progress'
 
 export default function App() {
   const {
     settings, question, answer, result, showFeedback, stats, timbre, loading, audioError,
-    savedCount, storageError, next, submit, replay, changeTimbre, updateSettings, dismissFeedback,
+    savedCount, storageError, refreshCount, stop, next, submit, replay, changeTimbre, updateSettings, dismissFeedback,
   } = useExerciseSession(intervalExercise)
   const { enabled, mode, direction } = settings
   const [showSettings, setShowSettings] = useState(false)
+  const [view, setView] = useState<'train' | 'progress'>('train')
   const accuracy = stats.total ? Math.round(stats.correct / stats.total * 100) : 0
 
   function toggleInterval(semitones: number) {
@@ -23,7 +25,8 @@ export default function App() {
         <div className="brand"><div className="brand-mark"><Music2 size={21}/></div><div><strong>Musician Lab</strong><span>Treinamento musical</span></div></div>
         <div className="side-label">APRENDIZADO</div>
         <nav>
-          <a className="nav-item active"><Headphones size={18}/> Ear Training <span className="nav-dot"/></a>
+          <button className={`nav-item ${view === 'train' ? 'active' : 'muted'}`} onClick={() => setView('train')} aria-label="Ear Training"><Headphones size={18}/> Ear Training</button>
+          <button className={`nav-item ${view === 'progress' ? 'active' : 'muted'}`} onClick={() => { stop(); setView('progress') }} aria-label="Progresso"><ChartNoAxesColumnIncreasing size={18}/> Progresso</button>
           <a className="nav-item muted"><Target size={18}/> Fretboard <small>Em breve</small></a>
           <a className="nav-item muted"><AudioLines size={18}/> Transcription <small>Em breve</small></a>
           <a className="nav-item muted"><Sparkles size={18}/> Improvisation <small>Em breve</small></a>
@@ -33,7 +36,8 @@ export default function App() {
       </aside>
 
       <main className="main">
-        <header className="topbar"><div><span className="eyebrow">SEU ESPAÇO DE ESTUDO</span><h1>Ear Training</h1></div><button className="icon-button" onClick={() => setShowSettings(v => !v)} aria-label="Configurações"><Settings2 size={19}/></button></header>
+        <header className="topbar"><div><span className="eyebrow">SEU ESPAÇO DE ESTUDO</span><h1>{view === 'train' ? 'Ear Training' : 'Progresso'}</h1></div>{view === 'train' && <button className="icon-button" onClick={() => setShowSettings(v => !v)} aria-label="Configurações"><Settings2 size={19}/></button>}</header>
+        {view === 'progress' ? <Progress onImported={refreshCount}/> : <>
         <section className="welcome"><div><div className="welcome-tag"><Sparkles size={14}/> TREINO DE PERCEPÇÃO</div><h2>Treine seu ouvido.<br/><em>Entenda a música.</em></h2><p>Reconheça relações sonoras e transforme percepção em vocabulário musical.</p></div><div className="welcome-art"><div className="orb orb-one"/><div className="orb orb-two"/><AudioLines size={78} strokeWidth={1.1}/><span>LISTEN · IDENTIFY · PLAY</span></div></section>
 
         <section className="stats-grid">
@@ -64,6 +68,7 @@ export default function App() {
           </div>
           <aside className="side-card"><div className="side-card-icon"><Brain size={20}/></div><span className="eyebrow">DICA DE ESTUDO</span><h3>Pense em função, não apenas em distância.</h3><p>Ao ouvir um intervalo, tente também imaginar sua relação com a tônica. Essa associação será útil ao identificar melodias e improvisar.</p><div className="tip-line"/><span className="tip-foot">PERCEPÇÃO RELATIVA · PRÁTICA CONSCIENTE</span></aside>
         </section>
+        </>}
         <footer className="footer"><span>Musician Lab · Versão 0.1.0</span><span role="status">{storageError ? 'Não foi possível acessar o histórico neste navegador.' : `${savedCount ?? '…'} ${savedCount === 1 ? 'resposta' : 'respostas'} no histórico, salvo neste navegador.`}</span></footer>
       </main>
     </div>

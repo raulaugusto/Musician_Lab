@@ -26,13 +26,13 @@ npm run preview
 - Seleção de intervalos, feedback e estatísticas da sessão.
 
 ## Limitações desta versão
-- Os cartões mostram a sessão atual. As respostas ficam salvas em IndexedDB, mas ainda não há tela de progresso nem backup.
+- Os cartões mostram a sessão atual. As respostas ficam salvas em IndexedDB, e a tela Progresso permite exportar e importar o histórico (preferências não entram no backup).
 - O histórico é separado por endereço: use sempre http://localhost:5173.
 - O modo harmônico apresenta as duas notas simultaneamente.
 - A resposta correta é mostrada após a tentativa.
 
 ## Próximas etapas
-1. Tela de progresso e exportação/importação do histórico.
+1. Dividir a interface em componentes.
 2. Adicionar reconhecimento de acordes.
 3. Adicionar treino de notas no braço da guitarra.
 4. Criar sessões adaptativas com base nos erros recorrentes.

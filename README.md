@@ -26,12 +26,18 @@ npm run preview
 - Seleção de intervalos, feedback e estatísticas da sessão.
 
 ## Limitações desta versão
-- As estatísticas ainda são apenas da sessão atual; persistência local será adicionada depois.
+- Os cartões mostram a sessão atual. As respostas ficam salvas em IndexedDB, mas ainda não há tela de progresso nem backup.
+- O histórico é separado por endereço: use sempre http://localhost:5173.
 - O modo harmônico apresenta as duas notas simultaneamente.
 - A resposta correta é mostrada após a tentativa.
 
 ## Próximas etapas
-1. Persistir estatísticas e configurações no IndexedDB.
+1. Tela de progresso e exportação/importação do histórico.
 2. Adicionar reconhecimento de acordes.
 3. Adicionar treino de notas no braço da guitarra.
 4. Criar sessões adaptativas com base nos erros recorrentes.
+
+## Testes
+```bash
+npm test
+```

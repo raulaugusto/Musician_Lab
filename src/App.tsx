@@ -1,66 +1,21 @@
 import { useState } from 'react'
 import { AudioLines, BookOpen, Brain, ChartNoAxesColumnIncreasing, CircleHelp, Headphones, Music2, Play, RotateCcw, Settings2, Sparkles, Target, Trophy } from 'lucide-react'
 import { INTERVALS } from './music/intervals'
-import { loadInstrument, playInterval, stopAudio, type Timbre } from './music/audio'
-import { noteName } from './music/notes'
-import { makeQuestion, type Direction, type Mode, type Question } from './music/questions'
-
-const initialEnabled = INTERVALS.map(i => i.semitones)
+import { intervalExercise } from './exercises/intervals/exercise'
+import { useExerciseSession } from './session/useExerciseSession'
 
 export default function App() {
-  const [enabled, setEnabled] = useState<number[]>(initialEnabled)
-  const [mode, setMode] = useState<Mode>('melodic')
-  const [direction, setDirection] = useState<Direction>('up')
-  const [timbre, setTimbre] = useState<Timbre>('piano')
-  const [question, setQuestion] = useState<Question>(() => makeQuestion(initialEnabled, 'melodic', 'up'))
-  const [answer, setAnswer] = useState<number | null>(null)
-  const [stats, setStats] = useState({ correct: 0, total: 0, streak: 0 })
+  const {
+    settings, question, answer, result, showFeedback, stats, timbre, loading, audioError,
+    savedCount, storageError, next, submit, replay, changeTimbre, updateSettings, dismissFeedback,
+  } = useExerciseSession(intervalExercise)
+  const { enabled, mode, direction } = settings
   const [showSettings, setShowSettings] = useState(false)
-  const [showAnswer, setShowAnswer] = useState(false)
-
-  const current = INTERVALS.find(i => i.semitones === question.semitones)!
   const accuracy = stats.total ? Math.round(stats.correct / stats.total * 100) : 0
-  const playedRoot = noteName(question.root)
-  const [loading, setLoading] = useState(false)
-  const [audioError, setAudioError] = useState('')
-
-  async function withAudio(task: () => Promise<unknown>) {
-    setLoading(true)
-    setAudioError('')
-    try { await task() }
-    catch { setAudioError('Não foi possível carregar o áudio. Confira os arquivos em public/samples e tente novamente.') }
-    finally { setLoading(false) }
-  }
-
-  const replay = () => withAudio(() => playInterval(question.root, question.semitones, question.mode, question.direction, timbre))
-
-  function changeTimbre(value: Timbre) {
-    stopAudio()
-    setTimbre(value)
-    withAudio(() => loadInstrument(value))
-  }
-
-  // Toda troca de questão passa por aqui, para não sobrar resposta da anterior.
-  function nextQuestion(newMode = mode, newDirection = direction) {
-    stopAudio()
-    setAnswer(null)
-    setShowAnswer(false)
-    setQuestion(makeQuestion(enabled, newMode, newDirection))
-  }
-
-  function submit(value: number) {
-    if (answer !== null) return
-    setAnswer(value)
-    setShowAnswer(true)
-    const isCorrect = value === question.semitones
-    setStats(s => ({ correct: s.correct + (isCorrect ? 1 : 0), total: s.total + 1, streak: isCorrect ? s.streak + 1 : 0 }))
-  }
 
   function toggleInterval(semitones: number) {
-    setEnabled(old => old.includes(semitones) ? old.filter(n => n !== semitones) : [...old, semitones].sort((a,b) => a-b))
+    updateSettings({ enabled: enabled.includes(semitones) ? enabled.filter(n => n !== semitones) : [...enabled, semitones].sort((a, b) => a - b) })
   }
-
-  const isCorrect = answer === question.semitones
 
   return (
     <div className="app-shell">
@@ -89,11 +44,11 @@ export default function App() {
 
         {showSettings && <section className="settings-panel">
           <div className="section-heading"><div><span className="eyebrow">PERSONALIZE</span><h3>Configurações do exercício</h3></div><button className="text-button" onClick={() => setShowSettings(false)}>Fechar</button></div>
-          <div className="settings-row"><div><strong>Tipo de exercício</strong><span>Como as notas serão apresentadas</span></div><div className="segmented"><button className={mode === 'melodic' ? 'selected' : ''} onClick={() => {setMode('melodic'); nextQuestion('melodic', direction)}}>Melódico</button><button className={mode === 'harmonic' ? 'selected' : ''} onClick={() => {setMode('harmonic'); nextQuestion('harmonic', direction)}}>Harmônico</button></div></div>
-          {mode === 'melodic' && <div className="settings-row"><div><strong>Direção</strong><span>Sentido do segundo som</span></div><div className="segmented"><button className={direction === 'up' ? 'selected' : ''} onClick={() => {setDirection('up'); nextQuestion(mode, 'up')}}>Ascendente</button><button className={direction === 'down' ? 'selected' : ''} onClick={() => {setDirection('down'); nextQuestion(mode, 'down')}}>Descendente</button></div></div>}
+          <div className="settings-row"><div><strong>Tipo de exercício</strong><span>Como as notas serão apresentadas</span></div><div className="segmented"><button className={mode === 'melodic' ? 'selected' : ''} onClick={() => {updateSettings({ mode: 'melodic' }, true)}}>Melódico</button><button className={mode === 'harmonic' ? 'selected' : ''} onClick={() => {updateSettings({ mode: 'harmonic' }, true)}}>Harmônico</button></div></div>
+          {mode === 'melodic' && <div className="settings-row"><div><strong>Direção</strong><span>Sentido do segundo som</span></div><div className="segmented"><button className={direction === 'up' ? 'selected' : ''} onClick={() => {updateSettings({ direction: 'up' }, true)}}>Ascendente</button><button className={direction === 'down' ? 'selected' : ''} onClick={() => {updateSettings({ direction: 'down' }, true)}}>Descendente</button></div></div>}
           <div className="settings-row"><div><strong>Timbre</strong><span>Instrumento virtual</span></div><div className="segmented"><button className={timbre === 'piano' ? 'selected' : ''} onClick={() => changeTimbre('piano')}>Piano</button><button className={timbre === 'guitar' ? 'selected' : ''} onClick={() => changeTimbre('guitar')}>Guitarra limpa</button></div></div>
           <div className="interval-select"><div className="interval-select-title"><strong>Intervalos incluídos</strong><span>{enabled.length} selecionados</span></div><div className="interval-chips">{INTERVALS.map(i => <button key={i.semitones} className={enabled.includes(i.semitones) ? 'chip chosen' : 'chip'} onClick={() => toggleInterval(i.semitones)}>{i.short}</button>)}</div></div>
-          <div className="settings-footer"><button className="text-button" onClick={() => setEnabled(initialEnabled)}>Restaurar todos</button><button className="primary-button small" disabled={!enabled.length} onClick={() => {nextQuestion();setShowSettings(false)}}>Aplicar configurações</button></div>
+          <div className="settings-footer"><button className="text-button" onClick={() => updateSettings({ enabled: intervalExercise.defaultSettings.enabled })}>Restaurar todos</button><button className="primary-button small" disabled={!enabled.length} onClick={() => {next();setShowSettings(false)}}>Aplicar configurações</button></div>
         </section>}
 
         <section className="exercise-layout">
@@ -103,13 +58,13 @@ export default function App() {
             <div className="listen-area"><div className="sound-visual"><span/><span/><span/><span/><span/><span/><span/></div><div className="listen-copy"><strong aria-live="polite">{loading ? 'Carregando amostras…' : 'Pronto para ouvir?'}</strong><span>{mode === 'melodic' ? `Duas notas em sequência · ${direction === 'up' ? 'ascendente' : 'descendente'}` : 'Duas notas simultâneas'}</span></div><button className="play-button" onClick={replay} disabled={loading} aria-label="Ouvir intervalo"><Play size={21} fill="currentColor"/></button></div>
             {audioError && <div className="feedback bad" role="alert"><span>{audioError}</span></div>}
             <div className="answer-header"><strong>Selecione sua resposta</strong><span>12 possibilidades</span></div>
-            <div className="answers-grid">{INTERVALS.map(i => <button key={i.semitones} disabled={answer !== null} className={`answer-option ${answer !== null && i.semitones === question.semitones ? 'correct' : ''} ${answer === i.semitones && !isCorrect ? 'wrong' : ''}`} onClick={() => submit(i.semitones)}><span>{i.short}</span><small>{i.name}</small></button>)}</div>
-            {showAnswer && <div className={`feedback ${isCorrect ? 'good' : 'bad'}`}><div><strong>{isCorrect ? 'Muito bem!' : 'Quase! Continue praticando.'}</strong><span>O intervalo era {current.name}. A distância é de {current.semitones} semitom(ns). Nota inicial: {playedRoot}.</span></div><button className="text-button" onClick={() => setShowAnswer(false)}><CircleHelp size={15}/> Entendi</button></div>}
-            <div className="exercise-footer"><span><RotateCcw size={14}/> Você pode ouvir novamente antes de responder.</span><button className="primary-button" onClick={() => nextQuestion()} disabled={answer === null}>Próximo exercício <span>→</span></button></div>
+            <div className="answers-grid">{intervalExercise.choices(settings).map(c => <button key={c.value} disabled={result !== null} className={`answer-option ${result?.expected === c.value ? 'correct' : ''} ${answer === c.value && !result?.correct ? 'wrong' : ''}`} onClick={() => submit(c.value)}><span>{c.label}</span><small>{c.detail}</small></button>)}</div>
+            {showFeedback && <div className={`feedback ${result?.correct ? 'good' : 'bad'}`}><div><strong>{result?.correct ? 'Muito bem!' : 'Quase! Continue praticando.'}</strong><span>{intervalExercise.describe(question)}</span></div><button className="text-button" onClick={dismissFeedback}><CircleHelp size={15}/> Entendi</button></div>}
+            <div className="exercise-footer"><span><RotateCcw size={14}/> Você pode ouvir novamente antes de responder.</span><button className="primary-button" onClick={() => next()} disabled={result === null}>Próximo exercício <span>→</span></button></div>
           </div>
           <aside className="side-card"><div className="side-card-icon"><Brain size={20}/></div><span className="eyebrow">DICA DE ESTUDO</span><h3>Pense em função, não apenas em distância.</h3><p>Ao ouvir um intervalo, tente também imaginar sua relação com a tônica. Essa associação será útil ao identificar melodias e improvisar.</p><div className="tip-line"/><span className="tip-foot">PERCEPÇÃO RELATIVA · PRÁTICA CONSCIENTE</span></aside>
         </section>
-        <footer className="footer"><span>Musician Lab · Versão 0.1.0</span><span>Seus dados permanecem neste navegador.</span></footer>
+        <footer className="footer"><span>Musician Lab · Versão 0.1.0</span><span role="status">{storageError ? 'Não foi possível acessar o histórico neste navegador.' : `${savedCount ?? '…'} ${savedCount === 1 ? 'resposta' : 'respostas'} no histórico, salvo neste navegador.`}</span></footer>
       </main>
     </div>
   )

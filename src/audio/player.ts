@@ -1,6 +1,6 @@
 import * as Tone from 'tone'
 import { INSTRUMENTS, type Timbre } from './instruments'
-import type { Direction, Mode } from './questions'
+import type { NoteEvent } from '../music/events'
 
 export type { Timbre }
 
@@ -40,7 +40,7 @@ function createSampler(timbre: Timbre, buffers: Tone.ToneAudioBuffers) {
   }).toDestination()
 }
 
-export async function playInterval(rootMidi: number, semitones: number, mode: Mode, direction: Direction, timbre: Timbre) {
+export async function playNotes(events: NoteEvent[], timbre: Timbre) {
   stopAudio()
   const request = latestRequest
   await Tone.start()
@@ -50,12 +50,7 @@ export async function playInterval(rootMidi: number, semitones: number, mode: Mo
   const sampler = current = createSampler(timbre, buffers)
 
   const now = Tone.now() + 0.08
-  const second = rootMidi + (direction === 'up' ? semitones : -semitones)
-  const note = (midi: number) => Tone.Frequency(midi, 'midi').toNote()
-  if (mode === 'harmonic') {
-    sampler.triggerAttackRelease([note(rootMidi), note(second)], 1.8, now)
-  } else {
-    sampler.triggerAttackRelease(note(rootMidi), 0.7, now)
-    sampler.triggerAttackRelease(note(second), 1.4, now + 0.72)
+  for (const { midi, at, duration } of events) {
+    sampler.triggerAttackRelease(Tone.Frequency(midi, 'midi').toNote(), duration, now + at)
   }
 }
